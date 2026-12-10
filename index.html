@@ -1,0 +1,999 @@
+<!DOCTYPE html> <html lang="pt-br"> <head> <meta charset="UTF-8"> <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"> <title>Meu DNA IFMA</title> <style> :root { --cor-primaria: #2d5a27; --cor-secundaria: #ffffff; --cor-fundo: #f0f2f5; --cor-destaque: #f39c12; } body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 0; background-color: var(--cor-fundo); background-image: linear-gradient(rgba(45, 90, 39, 0.96), rgba(45, 90, 39, 0.96)), url('https://images.unsplash.com/photo-1523050335392-938511794244?auto=format&fit=crop&q=80'); background-size: cover; background-attachment: fixed; display: flex; justify-content: center; min-height: 100vh; } #container { background: var(--cor-secundaria); width: 92%; max-width: 800px; border-radius: 20px; padding: 30px; margin: 20px auto; box-shadow: 0 15px 50px rgba(0,0,0,0.6); } .tela { display: none; } .tela.ativa { display: block; animation: fadeIn 0.4s ease; } @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .logo-ifma { width: 160px; margin: 0 auto 20px; display: block; content: url('https://eleicao.ifma.edu.br/media/img/logo.png'); }
+    
+    .btn-voltar {
+        background: none; border: 1px solid #ccc; color: #666; 
+        padding: 8px 15px; border-radius: 8px; cursor: pointer;
+        font-size: 13px; font-weight: bold; margin-bottom: 15px;
+        display: inline-flex; align-items: center; transition: 0.3s;
+    }
+    .btn-voltar:hover { background: #eee; color: var(--cor-primaria); border-color: var(--cor-primaria); }
+
+    .pergunta-card { background: #fff; border-bottom: 2px solid #f0f0f0; padding: 12px 0; }
+    .texto-pergunta { font-size: 16px; color: #333; font-weight: 600; margin-bottom: 15px; }
+    .opcoes-row { display: flex; justify-content: space-between; max-width: 450px; margin: 0 auto; }
+    .opcao-item { cursor: pointer; display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: bold; color: #666; width: 60px; text-align: center;}
+    .opcao-item input { width: 25px; height: 25px; accent-color: var(--cor-primaria); margin-bottom: 5px; cursor: pointer; }
+
+    .grid-vertical { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 20px; }
+    .card-longo { 
+        border: 2px solid #ddd; border-radius: 12px; padding: 12px 20px; text-align: left; cursor: pointer; 
+        transition: all 0.3s ease; display: flex; align-items: center; background: #fff;
+        min-height: 60px; gap: 15px;
+    }
+    .card-longo:hover { border-color: var(--cor-primaria); background: #f9fff9; }
+    .card-longo.selecionado { border-color: var(--cor-primaria); background: #e8f5e9; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .card-img-mini { width: 45px; height: 45px; object-fit: contain; }
+
+    .btn-main { background: var(--cor-primaria); color: white; border: none; padding: 18px; border-radius: 10px; width: 100%; font-weight: bold; font-size: 16px; margin-top: 25px; cursor: pointer; transition: 0.3s; }
+    .btn-whats { background: #25d366; }
+
+    .info-selecao-relatorio { background: #e8f5e9; padding: 12px; border-radius: 10px; margin-bottom: 20px; color: var(--cor-primaria); font-weight: bold; font-size: 14px; border: 1px solid #c8e6c9; }
+    .desc-perfil-box { background: #f0f7f0; padding: 15px; border-left: 5px solid var(--cor-primaria); margin-bottom: 15px; text-align: left; font-size: 14px; border-radius: 0 10px 10px 0; }
+    .item-curso { border: 1px solid #ddd; border-radius: 12px; padding: 20px; margin-bottom: 15px; text-align: left; background: #fafafa; border-left: 6px solid var(--cor-primaria); }
+    .verticalizacao-box { background: #fff3e0; border: 1px dashed #f39c12; padding: 12px; border-radius: 10px; margin-top: 10px; font-size: 13px; }
+    .link-portal { display: block; background: #e8f5e9; color: var(--cor-primaria); padding: 15px; border-radius: 10px; text-decoration: none; font-weight: bold; margin-top: 20px; border: 1px solid var(--cor-primaria); text-align: center;}
+</style>
+<script>
+// DIAGNÓSTICO: mostra erros na tela, mesmo que o código principal não rode
+function __mostrarErro(txt) {
+    function f() {
+        var d = document.getElementById("erro-js");
+        if (!d) { d = document.createElement("div"); d.id = "erro-js"; document.body.appendChild(d); }
+        d.style.cssText = "position:fixed;top:0;left:0;right:0;background:#c62828;color:#fff;padding:10px;font:13px Arial;z-index:9999;white-space:pre-wrap";
+        d.textContent += txt + "\n";
+    }
+    if (document.body) f(); else document.addEventListener("DOMContentLoaded", f);
+}
+window.addEventListener("error", function (e) { __mostrarErro("Erro: " + e.message + " (linha " + e.lineno + ")"); });
+window.addEventListener("load", function () { if (!window.__appOk) __mostrarErro("O código principal não carregou (provável colagem incompleta ou alterada)."); });
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script> <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+/* ===== NOVO: CARROSSEL ===== */
+#container { position: relative; }
+.carrossel { position: relative; width: 100%; height: 240px; border-radius: 16px; overflow: hidden; margin-bottom: 22px; background: #1e3d1a; touch-action: pan-y; }
+.slide { position: absolute; inset: 0; background: linear-gradient(135deg, #2d5a27 0%, #3f7d36 55%, #f39c12 140%); }
+.slide-img { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.slide-legenda { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 20px 30px; text-align: left; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,0.65)); }
+.slide-legenda h3 { margin: 0 0 4px; font-size: 20px; text-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.slide-legenda p { margin: 0; font-size: 14px; opacity: .95; }
+.slide-vazio-aviso { position: absolute; top: 12px; right: 12px; font-size: 11px; color: rgba(255,255,255,.7); border: 1px dashed rgba(255,255,255,.5); padding: 3px 8px; border-radius: 6px; }
+.carrossel-dots { position: absolute; bottom: 10px; left: 0; right: 0; display: flex; justify-content: center; gap: 7px; z-index: 5; }
+.carrossel-dots button { width: 9px; height: 9px; border-radius: 50%; border: none; background: rgba(255,255,255,.5); cursor: pointer; padding: 0; transition: .3s; }
+.carrossel-dots button.ativo { background: #fff; width: 24px; border-radius: 6px; }
+.carrossel-seta { position: absolute; top: 50%; transform: translateY(-50%); z-index: 5; background: rgba(0,0,0,.3); color: #fff; border: none; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 16px; }
+.carrossel-seta.esq { left: 10px; } .carrossel-seta.dir { right: 10px; }
+
+/* Efeito: fade */
+.ef-fade .slide { opacity: 0; transition: opacity 1s ease; }
+.ef-fade .slide.ativo { opacity: 1; z-index: 2; }
+/* Efeito: slide (desliza) */
+.ef-slide .slide { transform: translateX(100%); transition: transform .8s cubic-bezier(.65,0,.35,1); }
+.ef-slide .slide.ativo { transform: translateX(0); z-index: 2; }
+.ef-slide .slide.saindo { transform: translateX(-100%); z-index: 1; }
+.ef-slide.voltando .slide { transform: translateX(-100%); }
+.ef-slide.voltando .slide.ativo { transform: translateX(0); }
+.ef-slide.voltando .slide.saindo { transform: translateX(100%); }
+/* Efeito: zoom */
+.ef-zoom .slide { opacity: 0; transform: scale(1.2); transition: opacity 1s ease, transform 1.2s ease; }
+.ef-zoom .slide.ativo { opacity: 1; transform: scale(1); z-index: 2; }
+/* Efeito: kenburns (fade + zoom lento na imagem) */
+.ef-kenburns .slide { opacity: 0; transition: opacity 1.2s ease; }
+.ef-kenburns .slide.ativo { opacity: 1; z-index: 2; }
+.ef-kenburns .slide.ativo .slide-img { animation: kenburns var(--kb-tempo, 6s) ease-out forwards; }
+@keyframes kenburns { from { transform: scale(1) translate(0,0); } to { transform: scale(1.15) translate(-2%, -2%); } }
+/* Legenda entra subindo */
+.slide .slide-legenda { opacity: 0; transform: translateY(15px); transition: all .7s ease .4s; }
+.slide.ativo .slide-legenda { opacity: 1; transform: translateY(0); }
+
+/* ===== NOVO: botões e diversos ===== */
+.btn-admin-link { display: block; margin: 18px auto 0; background: none; border: none; font-size: 12px; color: #999; cursor: pointer; }
+.btn-admin-link:hover { color: var(--cor-primaria); }
+.barra-progresso { height: 8px; background: #e8f5e9; border-radius: 6px; overflow: hidden; margin-bottom: 15px; }
+.barra-progresso div { height: 100%; background: var(--cor-primaria); transition: width .4s ease; }
+.info-extra { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chip { background: #eef3ee; color: #2d5a27; font-size: 12px; padding: 4px 10px; border-radius: 20px; font-weight: 600; }
+.link-curso { display: inline-block; margin-top: 10px; color: var(--cor-primaria); font-weight: bold; font-size: 13px; }
+.radar-box { background: #fafdf9; border: 1px solid #e3eee1; border-radius: 14px; padding: 10px; margin-bottom: 18px; }
+.radar-box h4 { margin: 6px 0 0; color: var(--cor-primaria); font-size: 15px; }
+#radar { width: 100%; max-width: 420px; height: auto; display: block; margin: 0 auto; }
+.aviso-vazio { background: #fff8e1; border: 1px solid #ffe082; padding: 15px; border-radius: 10px; color: #7a5c00; }
+
+/* ===== NOVO: PAINEL ADMIN ===== */
+.campo { text-align: left; margin-bottom: 12px; }
+.campo label { display: block; font-size: 13px; font-weight: bold; color: #444; margin-bottom: 4px; }
+.campo label .opc { font-weight: normal; color: #999; }
+.campo input, .campo select, .campo textarea { width: 100%; box-sizing: border-box; padding: 11px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; font-family: inherit; }
+.campo textarea { min-height: 70px; resize: vertical; }
+.linha-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.admin-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.admin-topo h2 { margin: 0; color: var(--cor-primaria); font-size: 20px; }
+.admin-resumo { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.admin-resumo span { background: #f4f4f4; padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+.admin-filtros { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.admin-filtros input, .admin-filtros select { padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; }
+.admin-item { border: 1px solid #e0e0e0; border-radius: 10px; padding: 12px; margin-bottom: 8px; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.admin-item.inativo { background: #fafafa; opacity: .65; }
+.admin-item .nome { font-weight: bold; color: #333; }
+.admin-item small { color: #777; }
+.admin-acoes { display: flex; gap: 6px; flex-shrink: 0; }
+.admin-acoes button, .btn-peq { border: 1px solid #ccc; background: #fff; padding: 7px 10px; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: bold; }
+.btn-peq.verde { background: var(--cor-primaria); color: #fff; border-color: var(--cor-primaria); }
+.admin-acoes .b-excluir { color: #c62828; border-color: #ef9a9a; }
+.badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-left: 4px; font-weight: bold; }
+.badge.on { background: #e8f5e9; color: #2e7d32; } .badge.off { background: #ffebee; color: #c62828; }
+.badge.niv { background: #e3f2fd; color: #1565c0; }
+.toast { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%) translateY(100px); background: #333; color: #fff; padding: 12px 22px; border-radius: 10px; font-weight: bold; transition: .35s; z-index: 999; }
+.toast.mostrar { transform: translateX(-50%) translateY(0); }
+.carregando { opacity: .5; pointer-events: none; }
+@media (max-width: 560px) {
+  #container { padding: 20px; }
+  .carrossel { height: 190px; }
+  .admin-filtros, .linha-2 { grid-template-columns: 1fr; }
+  .admin-item { flex-direction: column; align-items: stretch; }
+  .admin-acoes button { flex: 1; }
+}
+</style>
+</head> <body>
+<div id="container">
+
+<!-- ================= TELA INICIAL (com carrossel) ================= -->
+<div id="tela-inicio" class="tela ativa" style="text-align: center;">
+    <div id="carrossel" class="carrossel">
+        <button class="carrossel-seta esq" onclick="carrosselMover(-1)" aria-label="Anterior">‹</button>
+        <button class="carrossel-seta dir" onclick="carrosselMover(1)" aria-label="Próximo">›</button>
+        <div class="carrossel-dots" id="carrossel-dots"></div>
+    </div>
+    <div class="logo-ifma"></div>
+    <h1 style="color:var(--cor-primaria); font-size: 24px;">MEU DNA IFMA</h1>
+    <p style="color: #666;">Descubra o seu DNA Profissional e conecte-se com as melhores oportunidades no IFMA.</p>
+    <button class="btn-main" onclick="iniciarTeste()">COMEÇAR TESTE</button>
+    <button class="btn-admin-link" onclick="abrirLoginAdmin()">⚙️ Área administrativa</button>
+</div>
+
+<div id="tela-questoes" class="tela">
+    <button class="btn-voltar" onclick="voltarBloco()">⬅ Voltar</button>
+    <div id="progresso-txt" style="text-align:center; font-weight: bold; color: var(--cor-primaria); margin-bottom: 10px;"></div>
+    <div class="barra-progresso"><div id="barra-progresso"></div></div>
+    <div id="lista-perguntas"></div>
+    <button class="btn-main" onclick="proximoBloco()">PRÓXIMO ➜</button>
+</div>
+
+<div id="tela-nivel" class="tela" style="text-align: center;">
+    <button class="btn-voltar" onclick="mudarTela('tela-nivel', 'tela-questoes')">⬅ Corrigir Perguntas</button>
+    <h2 style="color:var(--cor-primaria)">Qual seu objetivo?</h2>
+    <div class="grid-vertical">
+       <div class="card-longo" onclick="selecionarNivel('Técnico', this)">
+            <img src="https://eleicao.ifma.edu.br/media/img/logo.png" class="card-img-mini">
+            <div><h3 style="margin:0">Curso Técnico</h3><small>Ensino Médio e Profissionalizante.</small></div>
+        </div>
+        <div class="card-longo" onclick="selecionarNivel('Graduação', this)">
+            <img src="https://eleicao.ifma.edu.br/media/img/logo.png" class="card-img-mini">
+            <div><h3 style="margin:0">Graduação</h3><small>Ensino Superior.</small></div>
+        </div>
+    </div>
+    <button class="btn-main" onclick="avancarParaAfinidade()">CONTINUAR</button>
+</div>
+
+<div id="tela-afinidade" class="tela" style="text-align: center;">
+    <button class="btn-voltar" onclick="mudarTela('tela-afinidade', 'tela-nivel')">⬅ Voltar</button>
+    <h2 id="titulo-afinidade" style="color:var(--cor-primaria)"></h2>
+    <div id="grid-afinidade" class="grid-vertical"></div>
+    <button class="btn-main" onclick="gerarResultado()">CONCLUIR TESTE</button>
+</div>
+
+<div id="tela-resultado" class="tela" style="text-align: center;">
+    <div class="logo-ifma"></div>
+    <button class="btn-voltar" onclick="mudarTela('tela-resultado', 'tela-afinidade')">⬅ Testar outra Área</button>
+    <div id="info-selecao-relatorio" class="info-selecao-relatorio"></div>
+    <h2 style="margin-bottom:15px;">Seu DNA Profissional</h2>
+    <div id="resultado-perfis"></div>
+    <div id="resultado-lista"></div>
+    <a href="https://portal.ifma.edu.br/cursosofertados/" target="_blank" class="link-portal">🔗 PORTAL DE CURSOS IFMA</a>
+    <button class="btn-main" style="background:#007bff; margin-bottom: -15px;" onclick="gerarPDF()"> 📄 BAIXAR RELATÓRIO EM PDF </button>
+    <button class="btn-main btn-whats" onclick="compartilharZap()">COMPARTILHAR NO WHATSAPP</button>
+    <button class="btn-main" style="background:#555" onclick="recomecar()">RECOMEÇAR TUDO</button>
+</div>
+
+<!-- ================= ADMIN: LOGIN ================= -->
+<div id="tela-admin-login" class="tela" style="text-align:center;">
+    <button class="btn-voltar" onclick="mudarTela('', 'tela-inicio')">⬅ Voltar</button>
+    <h2 style="color:var(--cor-primaria)">🔒 Área administrativa</h2>
+    <p style="color:#666">Gerenciamento dos cursos do Meu DNA IFMA.</p>
+    <div class="campo"><label>Senha</label><input type="password" id="admin-senha" onkeydown="if(event.key==='Enter') entrarAdmin()"></div>
+    <button class="btn-main" id="btn-entrar" onclick="entrarAdmin()">ENTRAR</button>
+</div>
+
+<!-- ================= ADMIN: LISTA ================= -->
+<div id="tela-admin" class="tela">
+    <div class="admin-topo">
+        <h2>📚 Cursos</h2>
+        <div style="display:flex; gap:6px;">
+            <button class="btn-peq verde" onclick="abrirFormCurso()">+ Novo curso</button>
+            <button class="btn-peq" onclick="sairAdmin()">Sair</button>
+        </div>
+    </div>
+    <div class="admin-resumo" id="admin-resumo"></div>
+    <div class="admin-filtros">
+        <input id="f-busca" placeholder="🔎 Buscar por nome, eixo ou campus..." oninput="renderAdminLista()">
+        <select id="f-nivel" onchange="renderAdminLista()"><option value="">Todos os níveis</option><option>Técnico</option><option>Graduação</option></select>
+        <select id="f-status" onchange="renderAdminLista()"><option value="">Todos</option><option value="1">Habilitados</option><option value="0">Desabilitados</option></select>
+    </div>
+    <div id="admin-lista"></div>
+</div>
+
+<!-- ================= ADMIN: FORMULÁRIO ================= -->
+<div id="tela-admin-form" class="tela">
+    <button class="btn-voltar" onclick="mudarTela('', 'tela-admin')">⬅ Voltar à lista</button>
+    <h2 id="form-titulo" style="color:var(--cor-primaria); margin-top:0">Novo curso</h2>
+    <input type="hidden" id="c-id">
+    <div class="campo"><label>Nome do curso *</label><input id="c-nome" placeholder="Ex.: Técnico em informática"></div>
+    <div class="linha-2">
+        <div class="campo"><label>Nível *</label>
+            <select id="c-nivel" onchange="preencherEixos()"><option value="">Selecione</option><option>Técnico</option><option>Graduação</option></select></div>
+        <div class="campo"><label id="lbl-eixo">Eixo tecnológico / Área *</label><select id="c-eixo"><option value="">Escolha o nível primeiro</option></select></div>
+    </div>
+    <div class="linha-2">
+        <div class="campo"><label>Perfil principal *</label><select id="c-p1"></select></div>
+        <div class="campo"><label>Perfil secundário *</label><select id="c-p2"></select></div>
+    </div>
+    <div class="campo"><label>Campi <span class="opc">(separados por vírgula)</span></label><input id="c-campi"></div>
+    <div class="campo"><label>Atuação <span class="opc">(o que o profissional faz)</span></label><textarea id="c-atuacao"></textarea></div>
+    <div class="campo"><label>Mercado de trabalho</label><textarea id="c-mercado"></textarea></div>
+    <div class="campo"><label>Verticalização <span class="opc">(próximos cursos no IFMA)</span></label><textarea id="c-vert"></textarea></div>
+    <div class="linha-2">
+        <div class="campo"><label>Modalidade <span class="opc">(opcional)</span></label><input id="c-modalidade" list="dl-modalidade" placeholder="Ex.: Integrado"></div>
+        <div class="campo"><label>Turno <span class="opc">(opcional)</span></label><input id="c-turno" list="dl-turno" placeholder="Ex.: Matutino"></div>
+    </div>
+    <div class="linha-2">
+        <div class="campo"><label>Duração <span class="opc">(opcional)</span></label><input id="c-duracao" placeholder="Ex.: 3 anos"></div>
+        <div class="campo"><label>Link do curso no portal <span class="opc">(opcional)</span></label><input id="c-link" type="url" placeholder="https://..."></div>
+    </div>
+    <div class="campo"><label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="c-ativo" style="width:auto" checked> Curso habilitado (aparece no teste)</label></div>
+    <button class="btn-main" id="btn-salvar" onclick="salvarCursoForm()">💾 SALVAR CURSO</button>
+    <datalist id="dl-modalidade"><option>Integrado</option><option>Concomitante</option><option>Subsequente</option><option>PROEJA</option><option>Bacharelado</option><option>Licenciatura</option><option>Tecnologia</option><option>EaD</option></datalist>
+    <datalist id="dl-turno"><option>Matutino</option><option>Vespertino</option><option>Noturno</option><option>Integral</option></datalist>
+</div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+window.__appOk = true;
+var blocoAtual = 0, respostas = {}, nivelSelecionado = "", afinidadeSelecionada = "", cursoTop = "", perfilTopTxt = "";
+
+/* =====================================================================
+   CONFIGURAÇÕES — EDITE AQUI
+   ===================================================================== */
+
+// 1) URL do Apps Script (Implantar > App da Web). Deixe "" para usar os cursos do próprio código.
+const API_URL = "https://script.google.com/macros/s/AKfycbxmgAZc8Hqe-SOG-Rgz3HuNbSpzq5KQ8E8zYuOg5hIhppijmmaMfJdc54Sw2f8c2razTg/exec";
+
+// 2) Quantas perguntas por perfil (máx. 5). As 3 primeiras de cada perfil são as mais representativas.
+const PERGUNTAS_POR_PERFIL = 3;
+
+// 3) CARROSSEL DA TELA INICIAL
+//    Cole o link da imagem em "img" (ex.: "https://.../foto1.jpg" ou "img/foto1.jpg").
+//    Se "img" ficar vazio, aparece um fundo verde no lugar.
+//    Efeitos: "fade" | "slide" | "zoom" | "kenburns"
+const CARROSSEL = {
+    efeito: "kenburns",
+    intervalo: 5000,   // tempo de cada imagem (milissegundos)
+    slides: [
+        { img: "https://i.ibb.co/HpxB827M/g9t2-G6kn-Sh-D0-Lv-OHi-Sg-Hg-FM4-Qy0njbpz-WWYZK1v-KLk8-Cka-Yi9-Ui-Vpz-Vmq-ARCq-Fg-RCS-FTTq-Amx-RSNm-Hs-Q.jpg", titulo: "Descubra seu DNA Profissional", texto: "Responda e veja os cursos com a sua cara" },
+        { img: "https://i.ibb.co/BVS1shnY/Grupo-de-Estudantes-no-Campus.png", titulo: "Cursos técnicos e de graduação", texto: "Opções em campi de todo o Maranhão" },
+        { img: "https://i.ibb.co/4RvV9p4m/Jovem-Profissional-em-Escrit-rio-Moderno.png", titulo: "Seu caminho no IFMA", texto: "Do curso técnico à especialização" }
+        // Para mais imagens, copie uma linha acima (lembre da vírgula entre elas).
+    ]
+};
+
+/* ===================================================================== */
+
+const imgLogo = "https://eleicao.ifma.edu.br/media/img/logo.png";
+const LINK_PORTAL = "https://portal.ifma.edu.br/cursosofertados/";
+const eixosTecnicos = [
+    { n: "Ambiente e Saúde", d: "Focado em ações de proteção e preservação da vida, saúde e meio ambiente." },
+    { n: "Controle e Processos Industriais", d: "Envolve tecnologias de projeto, instalação, operação e manutenção de sistemas industriais." },
+    { n: "Desenvolvimento Educacional e Social", d: "Cursos voltados ao apoio escolar, inclusão e bem-estar social." },
+    { n: "Gestão e Negócios", d: "Abrange o planejamento, a gestão e a operação de processos administrativos e comerciais." },
+    { n: "Informação e Comunicação", d: "Tecnologias relacionadas ao processamento de dados, redes e desenvolvimento de sistemas." },
+    { n: "Infraestrutura", d: "Envolve o planejamento, construção e manutenção de obras e sistemas de transporte." },
+    { n: "Produção Alimentícia", d: "Focado no processamento e industrialização de alimentos e bebidas." },
+    { n: "Produção Cultural e Design", d: "Engloba atividades de criação, produção e gestão de bens culturais e design." },
+    { n: "Produção Industrial", d: "Processos de transformação de matéria-prima em produtos acabados." },
+    { n: "Recursos Naturais", d: "Atividades ligadas à exploração da terra e do mar, agricultura e pecuária." },
+    { n: "Segurança", d: "Focado na prevenção, proteção e preservação da integridade física e do patrimônio." },
+    { n: "Turismo, Hospitalidade e Lazer", d: "Serviços relacionados ao acolhimento, viagens, eventos e entretenimento." }
+];
+
+const areasGraduacao = [
+    { n: "Ciências Exatas e da Terra", d: "Focada em modelos matemáticos e leis físicas para explicar fenômenos naturais e desenvolver tecnologias de base." },
+    { n: "Ciências Biológicas", d: "Dedicada ao estudo da vida em todos os seus níveis, desde a biologia molecular até a ecologia." },
+    { n: "Engenharias", d: "Utiliza os conhecimentos das Ciências Exatas para desenvolver soluções práticas, projetar infraestruturas e sistemas." },
+    { n: "Ciências Agrárias", d: "Engloba os conhecimentos voltados à produção de alimentos, manejo de recursos e cultivo da terra." },
+    { n: "Ciências Sociais Aplicadas", d: "Estuda as relações na sociedade sob o aspecto organizacional, jurídico, administrativo e econômico." },
+    { n: "Ciências Humanas", d: "Investiga o comportamento humano, a história, as relações sociais e os processos educativos." },
+    { n: "Ciências da Saúde", d: "Conhecimentos voltados à prevenção de doenças e manutenção do bem-estar biopsicossocial." },
+    { n: "Linguística, Letras e Artes", d: "Focada nas diversas formas de expressão humana, manifestações artísticas, estética e comunicação." }
+];
+
+const mapaEixosTecnicos = {
+    "R": ["Controle e Processos Industriais", "Infraestrutura", "Produção Industrial", "Recursos Naturais", "Segurança", "Militar"],
+    "I": ["Ambiente e Saúde", "Informação e Comunicação", "Controle e Processos Industriais", "Recursos Naturais"],
+    "A": ["Produção Cultural e Design", "Informação e Comunicação"],
+    "S": ["Ambiente e Saúde", "Desenvolvimento Educacional e Social", "Turismo, Hospitalidade e Lazer"],
+    "E": ["Gestão e Negócios", "Turismo, Hospitalidade e Lazer", "Produção Cultural e Design"],
+    "C": ["Gestão e Negócios", "Informação e Comunicação", "Produção Alimentícia", "Militar"]
+};
+
+const mapaAreasGraduacao = {
+    "R": ["Engenharias", "Ciências Agrárias", "Ciências Exatas e da Terra"],
+    "I": ["Ciências Exatas e da Terra", "Ciências Biológicas", "Engenharias", "Ciências da Saúde"],
+    "A": ["Linguística, Letras e Artes", "Ciências Humanas"],
+    "S": ["Ciências da Saúde", "Ciências Humanas", "Linguística, Letras e Artes"],
+    "E": ["Ciências Sociais Aplicadas", "Ciências Humanas"],
+    "C": ["Ciências Sociais Aplicadas", "Ciências Exatas e da Terra"]
+};
+
+const descPerfis = {
+    "R": "O **Realista** prefere atividades práticas e resultados concretos.",
+    "I": "O **Investigativo** é analítico e resolve problemas através da lógica.",
+    "A": "O **Artístico** é criativo e valoriza a autoexpressão.",
+    "S": "O **Social** foca no ensino e no auxílio ao próximo.",
+    "E": "O **Empreendedor** possui liderança e gosta de desafios.",
+    "C": "O **Convencional** é detalhista e prefere tarefas organizadas."
+};
+
+// As 3 primeiras perguntas de cada perfil são as usadas quando PERGUNTAS_POR_PERFIL = 3
+const matrizRiasec = [
+    {sigla: "R", perfil: "REALISTA", qs: ["Gosto de trabalhar com ferramentas e máquinas.", "Sinto satisfação ao montar ou consertar algo.", "Tenho facilidade com trabalhos manuais.", "Prefiro atividades práticas a teóricas.", "Gosto de entender como máquinas funcionam."]},
+    {sigla: "I", perfil: "INVESTIGATIVO", qs: ["Resolver problemas complexos me motiva.", "Gosto de analisar dados antes de decidir.", "Sinto satisfação em pesquisar temas novos.", "Gosto de entender as coisas em profundidade.", "Busco explicações lógicas para tudo."]},
+    {sigla: "A", perfil: "ARTÍSTICO", qs: ["Gosto de expressar ideias criativamente.", "Artes e design me atraem muito.", "Gosto de pensar fora da caixa.", "Valorizo a originalidade nas tarefas.", "Prefiro ambientes de trabalho menos rígidos."]},
+    {sigla: "S", perfil: "SOCIAL", qs: ["Gosto de ajudar e ensinar pessoas.", "Gosto de ouvir e aconselhar os outros.", "Sinto satisfação em cuidar do próximo.", "Trabalhar em equipe me faz bem.", "Sou bom em mediar conflitos."]},
+    {sigla: "E", perfil: "EMPREENDEDOR", qs: ["Gosto de liderar projetos ou grupos.", "Gosto de convencer as pessoas.", "Sinto-me bem assumindo riscos.", "Gosto de estabelecer metas e prazos.", "Tenho perfil de iniciativa e liderança."]},
+    {sigla: "C", perfil: "CONVENCIONAL", qs: ["Gosto de organizar dados e arquivos.", "Prefiro regras bem definidas.", "Sou detalhista em tarefas burocráticas.", "Sinto-me seguro com rotinas claras.", "Valorizo a eficiência e pontualidade."]}
+];
+const NQ = Math.min(Math.max(PERGUNTAS_POR_PERFIL, 1), 5);
+
+/* Cursos de reserva: usados se API_URL estiver vazio ou a planilha não responder */
+const CURSOS_PADRAO = [
+    {"nome": "Técnico em administração", "nivel": "Técnico", "p1": "E", "p2": "C", "eixo": "Gestão e Negócios", "campi": "Açailândia, Alcântara, Araioses, Bacabal, Barra do Corda, Buriticupu, Carolina, Caxias, Coelho Neto, Grajaú, Pinheiro, Porto Franco, Presidente Dutra, Rosário, Santa Inês, São José de Ribamar, São Raimundo das Mangabeiras, Timon, Viana", "atuacao": "Operações administrativas, protocolos e gestão.", "mercado": "RH, logística, finanças e administração", "vert": "Bacharelado em Administração e Especialização em Gestão e Desenvolvimento Regional"},
+    {"nome": "Técnico em agenciamento de viagem", "nivel": "Técnico", "p1": "S", "p2": "E", "eixo": "Turismo, Hospitalidade e Lazer", "campi": "Barreirinhas", "atuacao": "Organiza roteiros e intermedia serviços.", "mercado": "Agências de turismo e hotéis", "vert": "Tecnologia em Gestão de Turismo e Especialização em Diversidade Cultural na Educação"},
+    {"nome": "Técnico em agricultura", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Recursos Naturais", "campi": "Viana", "atuacao": "Cultivo, manejo de solo e produção.", "mercado": "Propriedades rurais e cooperativas", "vert": "Bacharelado em Agronomia e Especialização em Agropecuária Sustentável"},
+    {"nome": "Técnico em agroecologia", "nivel": "Técnico", "p1": "I", "p2": "R", "eixo": "Recursos Naturais", "campi": "Barreirinhas", "atuacao": "Produção agrícola sustentável.", "mercado": "Agricultura familiar e pesquisa", "vert": "Licenciatura em Ciências Agrárias e Especialização em Agroecologia e Biodiversidade"},
+    {"nome": "Técnico em agroindústria", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Produção Alimentícia", "campi": "Barreirinhas, Caxias, Codó, São Luís Maracanã", "atuacao": "Industrialização de produtos agrícolas.", "mercado": "Indústrias alimentícias", "vert": "Tecnologia em Alimentos e Especialização em Controle de Qualidade em Alimentos"},
+    {"nome": "Técnico em agronegócio", "nivel": "Técnico", "p1": "E", "p2": "R", "eixo": "Recursos Naturais", "campi": "Buriticupu, Carolina, Caxias, Grajaú, Pinheiro, Porto Franco, Presidente Dutra", "atuacao": "Gestão de cadeias produtivas.", "mercado": "Comércio de insumos e gestão rural", "vert": "Bacharelado em Agronomia e Especialização em Agropecuária Sustentável"},
+    {"nome": "Técnico em agropecuária", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Recursos Naturais", "campi": "Buriticupu, Caxias, Codó, Grajaú, São Luís Maracanã, São Raimundo das Mangabeiras", "atuacao": "Produção vegetal/animal e rebanhos.", "mercado": "Fazendas e assistência técnica", "vert": "Bacharelado em Zootecnia e Especialização em Agropecuária Sustentável"},
+    {"nome": "Técnico em alimentação escolar", "nivel": "Técnico", "p1": "S", "p2": "C", "eixo": "Desenvolvimento Educacional e Social", "campi": "Zé Doca", "atuacao": "Preparo e higiene de refeições.", "mercado": "Escolas e órgãos de educação", "vert": "Tecnologia de Alimentos e Especialização em Controle de Qualidade em Alimentos"},
+    {"nome": "Técnico em alimentos", "nivel": "Técnico", "p1": "I", "p2": "R", "eixo": "Produção Alimentícia", "campi": "Açailândia, Barreirinhas, Imperatriz, São João dos Patos, Zé Doca", "atuacao": "Controle de qualidade e processamento.", "mercado": "Indústrias e laboratórios", "vert": "Bacharelado em Ciência e Tecnologia de Alimentos e Especialização em Controle de Qualidade em Alimentos"},
+    {"nome": "Técnico em análises químicas", "nivel": "Técnico", "p1": "I", "p2": "R", "eixo": "Produção Industrial", "campi": "Buriticupu, Timon", "atuacao": "Análises laboratoriais químicas.", "mercado": "Laboratórios e indústrias", "vert": "Licenciatura em Química e Especialização em Ensino de Ciências e Matemática"},
+    {"nome": "Técnico em aquicultura", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Recursos Naturais", "campi": "São Luís Maracanã, São Raimundo das Mangabeiras, Viana", "atuacao": "Cultivo de organismos aquáticos.", "mercado": "Pisciculturas", "vert": "Tecnologia em Aquicultura e Especialização em Agropecuária Sustentável"},
+    {"nome": "Técnico em artes visuais", "nivel": "Técnico", "p1": "A", "p2": "S", "eixo": "Produção Cultural e Design", "campi": "São Luís Centro Histórico", "atuacao": "Produção artística e visual.", "mercado": "Cultura, educação e design", "vert": "Licenciatura em Artes Visuais e Especialização em Arte, Mídia e Educação"},
+    {"nome": "Técnico em automação industrial", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Controle e Processos Industriais", "campi": "Açailândia, Coelho Neto, Imperatriz, São Luís Monte Castelo", "atuacao": "Sistemas automatizados e robótica.", "mercado": "Indústrias e tecnologia", "vert": "Bacharelado em Engenharia Elétrica Industrial e Especialização no Ensino da Matemática"},
+    {"nome": "Técnico em biocombustíveis", "nivel": "Técnico", "p1": "I", "p2": "R", "eixo": "Produção Industrial", "campi": "Zé Doca", "atuacao": "Produção de combustíveis renováveis.", "mercado": "Usinas e setor energético", "vert": "Tecnologia em Processos Químicos e Especialização em Ciências e Meio Ambiente"},
+    {"nome": "Técnico em comércio", "nivel": "Técnico", "p1": "E", "p2": "C", "eixo": "Gestão e Negócios", "campi": "Bacabal, Barra do Corda, Caxias, Codó, Viana", "atuacao": "Vendas e atendimento ao cliente.", "mercado": "Varejo e e-commerce", "vert": "Tecnologia em Gestão Comercial e Especialização em Gestão e Desenvolvimento Regional"},
+    {"nome": "Técnico em comunicação visual", "nivel": "Técnico", "p1": "A", "p2": "E", "eixo": "Produção Cultural e Design", "campi": "São Luís Monte Castelo", "atuacao": "Projetos gráficos publicitários.", "mercado": "Agências de design", "vert": "Bacharelado em Design e Especialização em Arte, Mídia e Educação"},
+    {"nome": "Técnico em cooperativismo", "nivel": "Técnico", "p1": "S", "p2": "E", "eixo": "Gestão e Negócios", "campi": "Caxias", "atuacao": "Gestão de cooperativas.", "mercado": "Cooperativas agrícolas e financeiras", "vert": "Bacharelado em Administração e Especialização em Gestão e Desenvolvimento Regional"},
+    {"nome": "Técnico em design de móveis", "nivel": "Técnico", "p1": "A", "p2": "R", "eixo": "Produção Cultural e Design", "campi": "São Luís Monte Castelo", "atuacao": "Projeta móveis e estética.", "mercado": "Indústria moveleira", "vert": "Bacharelado em Design e Especialização em Diversidade Cultural na Educação"},
+    {"nome": "Técnico em design gráfico", "nivel": "Técnico", "p1": "A", "p2": "E", "eixo": "Produção Cultural e Design", "campi": "São Luís Monte Castelo", "atuacao": "Criação visual para mídias.", "mercado": "Agências e marketing", "vert": "Bacharelado em Design e Especialização em Arte, Mídia e Educação"},
+    {"nome": "Técnico em desenvolvimento de sistemas", "nivel": "Técnico", "p1": "I", "p2": "R", "eixo": "Informação e Comunicação", "campi": "Alcântara, Caxias, Viana", "atuacao": "Programação de softwares.", "mercado": "Empresas de TI e startups", "vert": "Tecnologia em Análise e Desenvolvimento de Sistemas e Especialização em Informática na Educação"},
+    {"nome": "Técnico em edificações", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Infraestrutura", "campi": "Barra do Corda, Imperatriz, Pinheiro, Santa Inês, São Luís Monte Castelo, Timon, Grajaú", "atuacao": "Projetos e medições de obras.", "mercado": "Construtoras e engenharia", "vert": "Bacharelado em Engenharia Civil e Especialização em Ensino de Ciências e Matemática"},
+    {"nome": "Técnico em eletroeletrônica", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Controle e Processos Industriais", "campi": "Santa Inês, São José de Ribamar, Timon", "atuacao": "Sistemas eletrônicos industriais.", "mercado": "Indústrias e manutenção", "vert": "Bacharelado em Engenharia Elétrica e Especialização no Ensino da Matemática"},
+    {"nome": "Técnico em eletromecânica", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Controle e Processos Industriais", "campi": "Açailândia, Imperatriz, Santa Inês, São Luís Monte Castelo, Timon, Pedreiras", "atuacao": "Manutenção mecânica e elétrica.", "mercado": "Indústrias e usinas", "vert": "Bacharelado em Engenharia Mecânica Industrial e Especialização no Ensino da Matemática"},
+    {"nome": "Técnico em eletrônica", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Controle e Processos Industriais", "campi": "Alcântara, São Luís Monte Castelo", "atuacao": "Manutenção de equipamentos eletrônicos.", "mercado": "Telecomunicações", "vert": "Bacharelado em Engenharia Elétrica Industrial e Especialização no Ensino da Matemática"},
+    {"nome": "Técnico em eletrotécnica", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Controle e Processos Industriais", "campi": "Alcântara, Imperatriz, São Luís Monte Castelo", "atuacao": "Sistemas elétricos de potência.", "mercado": "Concessionárias de energia", "vert": "Bacharelado em Engenharia Elétrica e Especialização no Ensino da Matemática"},
+    {"nome": "Técnico em eventos", "nivel": "Técnico", "p1": "E", "p2": "S", "eixo": "Turismo, Hospitalidade e Lazer", "campi": "Caxias, São Luís Centro Histórico", "atuacao": "Planejamento de eventos e cerimonial.", "mercado": "Agências de turismo", "vert": "Tecnologia em Gestão de Turismo e Especialização em Diversidade Cultural na Educação"},
+    {"nome": "Técnico em florestas", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Recursos Naturais", "campi": "Açailândia", "atuacao": "Manejo florestal e conservação.", "mercado": "Empresas florestais e órgãos", "vert": "Tecnologia em Gestão Ambiental e Educação Ambiental e Sustentabilidade"},
+    {"nome": "Técnico em gastronomia", "nivel": "Técnico", "p1": "R", "p2": "A", "eixo": "Turismo, Hospitalidade e Lazer", "campi": "Barreirinhas, São Luís Maracanã", "atuacao": "Técnicas culinárias e segurança.", "mercado": "Restaurantes e hotéis", "vert": "Tecnologia em Alimentos e Especialização em Controle de Qualidade em Alimentos"},
+    {"nome": "Técnico em geoprocessamento", "nivel": "Técnico", "p1": "I", "p2": "R", "eixo": "Recursos Naturais", "campi": "São Raimundo das Mangabeiras", "atuacao": "Análise de dados geográficos.", "mercado": "Planejamento e gestão ambiental", "vert": "Bacharelado em Agronomia e Especialização em Agropecuária Sustentável"},
+    {"nome": "Técnico em guia de turismo", "nivel": "Técnico", "p1": "S", "p2": "E", "eixo": "Turismo, Hospitalidade e Lazer", "campi": "Alcântara, São Luís Centro Histórico, Carolina", "atuacao": "Condução de visitantes.", "mercado": "Agências e parques", "vert": "Tecnologia em Gestão de Turismo e Especialização em Arte, Mídia e Educação"},
+    {"nome": "Técnico em hospedagem", "nivel": "Técnico", "p1": "S", "p2": "E", "eixo": "Turismo, Hospitalidade e Lazer", "campi": "Alcântara, São Luís Centro Histórico", "atuacao": "Serviços hoteleiros e recepção.", "mercado": "Hotéis e resorts", "vert": "Tecnologia em Gestão de Turismo e Especialização em Diversidade Cultural na Educação"},
+    {"nome": "Técnico em informática", "nivel": "Técnico", "p1": "I", "p2": "R", "eixo": "Informação e Comunicação", "campi": "Açailândia, Araioses, Bacabal, Barra do Corda, Caxias, Codó, Coelho Neto, Grajaú, Imperatriz, Itapecuru Mirim, Pinheiro, Porto Franco, Rosário, Santa Inês, São Raimundo das Mangabeiras, Zé Doca, São Luís Monte Castelo", "atuacao": "Suporte, redes e desenvolvimento.", "mercado": "TI e setor público", "vert": "Bacharelado em Ciência da Computação e Especialização em Informática na Educação"},
+    {"nome": "Técnico em informática para internet", "nivel": "Técnico", "p1": "I", "p2": "A", "eixo": "Informação e Comunicação", "campi": "Rosário, São José de Ribamar, Timon", "atuacao": "Aplicações web e interface.", "mercado": "Desenvolvimento web", "vert": "Tecnologia em Sistemas para Internet e Especialização em Informática na Educação"},
+    {"nome": "Técnico em logística", "nivel": "Técnico", "p1": "C", "p2": "E", "eixo": "Gestão e Negócios", "campi": "Pinheiro, Santa Inês, São João dos Patos", "atuacao": "Armazenamento e distribuição.", "mercado": "Centros de logística", "vert": "Bacharelado em Administração e Especialização em Gestão e Desenvolvimento Regional"},
+    {"nome": "Técnico em manutenção de máquinas industriais", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Controle e Processos Industriais", "campi": "São Luís Centro Histórico", "atuacao": "Fabricação e reparo de peças.", "mercado": "Setor metal-mecânico", "vert": "Bacharelado em Engenharia Mecânica Industrial e Especialização no Ensino da Matemática"},
+    {"nome": "Técnico em manutenção e suporte em informática", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Informação e Comunicação", "campi": "Barra do Corda, Caxias, Codó", "atuacao": "Montagem e manutenção de PCs.", "mercado": "Assistência técnica", "vert": "Bacharelado em Sistema de Informação e Especialização em Informática na Educação"},
+    {"nome": "Técnico em marketing", "nivel": "Técnico", "p1": "E", "p2": "A", "eixo": "Gestão e Negócios", "campi": "Pinheiro", "atuacao": "Estratégias de venda e marca.", "mercado": "Empresas de comunicação", "vert": "Tecnologia em Processos Gerenciais e Especialização em Diversidade Cultural na Educação"},
+    {"nome": "Técnico em mecânica", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Controle e Processos Industriais", "campi": "São Luís Centro Histórico, São Luís Monte Castelo", "atuacao": "Manutenção e peças mecânicas.", "mercado": "Indústrias e oficinas", "vert": "Bacharelado em Engenharia Mecânica Industrial e Especialização no Ensino da Matemática"},
+    {"nome": "Técnico em meio ambiente", "nivel": "Técnico", "p1": "I", "p2": "R", "eixo": "Ambiente e Saúde", "campi": "Açailândia, Alcântara, Araioses, Bacabal, Barra do Corda, Barreirinhas, Buriticupu, Carolina, Caxias, Codó, Imperatriz, Itapecuru Mirim, Pinheiro, Porto Franco, Presidente Dutra, São Luís Centro Histórico, São Luís Maracanã", "atuacao": "Controle e gestão ambiental.", "mercado": "Consultorias e órgãos públicos", "vert": "Tecnologia em Gestão Ambiental e Especialização em Meio Ambiente Aplicado ao Ensino de Ciências"},
+    {"nome": "Técnico em metalurgia", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Controle e Processos Industriais", "campi": "Açailândia, São Luís Monte Castelo", "atuacao": "Transformação de metais.", "mercado": "Siderúrgicas e indústrias", "vert": "Bacharelado em Engenharia Mecânica Industrial e Especialização no Ensino da Matemática"},
+    {"nome": "Técnico em panificação", "nivel": "Técnico", "p1": "R", "p2": "A", "eixo": "Produção Alimentícia", "campi": "Zé Doca", "atuacao": "Preparo de pães e massas.", "mercado": "Padarias e confeitarias", "vert": "Tecnologia em Alimentos e Especialização em Controle de Qualidade em Alimentos"},
+    {"nome": "Técnico em Petróleo e Gás", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Produção Industrial", "campi": "Pedreiras", "atuacao": "Exploração e processamento.", "mercado": "Indústria energética", "vert": "Tecnologia em Processos Químicos e Especialização em Ciências e Meio Ambiente"},
+    {"nome": "Técnico em processos fotográficos", "nivel": "Técnico", "p1": "A", "p2": "R", "eixo": "Produção Cultural e Design", "campi": "São Luís Centro Histórico", "atuacao": "Técnicas de fotografia e edição.", "mercado": "Estúdios e eventos", "vert": "Licenciatura em Artes Visuais e Especialização em Arte, Mídia e Educação"},
+    {"nome": "Técnico em programação de jogos digitais", "nivel": "Técnico", "p1": "A", "p2": "I", "eixo": "Informação e Comunicação", "campi": "São José de Ribamar", "atuacao": "Desenvolvimento de jogos.", "mercado": "Indústria de games", "vert": "Bacharelado em Engenharia da Computação e Especialização em Informática na Educação"},
+    {"nome": "Técnico em química", "nivel": "Técnico", "p1": "I", "p2": "R", "eixo": "Produção Industrial", "campi": "Bacabal, Barra do Corda, Buriticupu, Caxias, Imperatriz, São Luís Monte Castelo, Zé Doca", "atuacao": "Análises e controle industrial.", "mercado": "Indústrias químicas", "vert": "Licenciatura em Química e Especialização em Educação e Ensino de Ciências"},
+    {"nome": "Técnico em redes de computadores", "nivel": "Técnico", "p1": "R", "p2": "I", "eixo": "Informação e Comunicação", "campi": "São João dos Patos, São José de Ribamar", "atuacao": "Infraestrutura de comunicação.", "mercado": "Provedores de internet", "vert": "Tecnologia em Redes de Computadores e Especialização em Informática na Educação"},
+    {"nome": "Técnico em recursos humanos", "nivel": "Técnico", "p1": "S", "p2": "C", "eixo": "Gestão e Negócios", "campi": "Pinheiro, Timon", "atuacao": "Auxilia em recrutamento e pessoal.", "mercado": "Empresas privadas", "vert": "Bacharelado em Administração e Especialização em Docência para a Educação Profissional e Tecnológica"},
+    {"nome": "Técnico em segurança do trabalho", "nivel": "Técnico", "p1": "R", "p2": "C", "eixo": "Segurança", "campi": "Imperatriz, São Luís Monte Castelo", "atuacao": "Prevenção de riscos laborais.", "mercado": "Construção e indústrias", "vert": "Bacharelado em Engenharia Civil e Especialização em Docência para a Educação Profissional e Tecnológica"},
+    {"nome": "Técnico em tradução e interpretação de libras", "nivel": "Técnico", "p1": "S", "p2": "A", "eixo": "Desenvolvimento Educacional e Social", "campi": "Barra do Corda, Itapecuru Mirim", "atuacao": "Interpretação de sinais.", "mercado": "Educação e eventos", "vert": "Licenciatura em Pedagogia e Especialização em Diversidade Cultural na Educação"},
+    {"nome": "Técnico em vendas", "nivel": "Técnico", "p1": "E", "p2": "S", "eixo": "Gestão e Negócios", "campi": "Caxias", "atuacao": "Negociação e vendas diretas.", "mercado": "Comércio e varejo", "vert": "Tecnologia em Gestão Comercial e Especialização em Gestão e Desenvolvimento Regional"},
+    {"nome": "Técnico em vestuário", "nivel": "Técnico", "p1": "A", "p2": "R", "eixo": "Produção Cultural e Design", "campi": "São João dos Patos", "atuacao": "Confecção e coleções de moda.", "mercado": "Indústria têxtil", "vert": "Bacharelado em Design e Especialização em Diversidade Cultural na Educação"},
+    {"nome": "Bacharelado em agronomia", "nivel": "Graduação", "p1": "R", "p2": "I", "eixo": "Ciências Agrárias", "campi": "Caxias, Codó, São Luís Maracanã, São Raimundo das Mangabeiras", "atuacao": "Planeja e gerencia processos agropecuários e agronegócio.", "mercado": "Empresas agrícolas, consultoria rural e órgãos de pesquisa", "vert": "Especialização em agropecuária sustentável"},
+    {"nome": "Bacharelado em Administração", "nivel": "Graduação", "p1": "E", "p2": "C", "eixo": "Ciências Sociais Aplicadas", "campi": "Bacabal, Barra do Corda, Buriticupu, Coelho Neto, Santa Inês, São João dos Patos", "atuacao": "Gerencia recursos, finanças e estratégias empresariais.", "mercado": "Empresas privadas, setor público e consultorias", "vert": "Especialização em gestão e desenvolvimento regional"},
+    {"nome": "Bacharelado em Ciência da Computação", "nivel": "Graduação", "p1": "I", "p2": "R", "eixo": "Ciências Exatas e da Terra", "campi": "Caxias, Imperatriz", "atuacao": "Desenvolve sistemas complexos e soluções tecnológicas.", "mercado": "Empresas de tecnologia, inovação e centros de pesquisa", "vert": "Especialização em informática na educação"},
+    {"nome": "Bacharelado em Engenharia Civil", "nivel": "Graduação", "p1": "R", "p2": "I", "eixo": "Engenharias", "campi": "Imperatriz, Santa Inês, São Luís Monte Castelo", "atuacao": "Projeta, supervisiona e executa obras de infraestrutura.", "mercado": "Construtoras, escritórios de engenharia e setor público", "vert": "Especialização em docência para a educação profissional e tecnológica"},
+    {"nome": "Bacharelado em Engenharia Elétrica", "nivel": "Graduação", "p1": "R", "p2": "I", "eixo": "Engenharias", "campi": "Imperatriz, São Luís Monte Castelo", "atuacao": "Desenvolve sistemas de energia, eletrônicos e automação.", "mercado": "Empresas de energia, indústrias e tecnologia", "vert": "Especialização em ensino de ciências e matemática"},
+    {"nome": "Bacharelado em biologia", "nivel": "Graduação", "p1": "I", "p2": "S", "eixo": "Ciências Biológicas", "campi": "São Raimundo das Mangabeiras", "atuacao": "Estuda seres vivos e conservação da biodiversidade.", "mercado": "Pesquisa, perícia ambiental e educação (Licenciatura)", "vert": "Especialização em agroecologia e biodiversidade"},
+    {"nome": "Bacharelado em ciência e tecnologia de alimentos", "nivel": "Graduação", "p1": "I", "p2": "R", "eixo": "Ciências Agrárias", "campi": "Caxias", "atuacao": "Estuda a industrialização e qualidade de produtos alimentícios.", "mercado": "Indústrias alimentícias e laboratórios de análise", "vert": "Especialização em controle de qualidade em alimentos"},
+    {"nome": "Bacharelado em engenharia da computação", "nivel": "Graduação", "p1": "I", "p2": "R", "eixo": "Engenharias", "campi": "Santa Inês", "atuacao": "Integra hardware e software para criação de sistemas.", "mercado": "Indústrias de tecnologia e automação", "vert": "Especialização em informática na educação"},
+    {"nome": "Bacharelado em design", "nivel": "Graduação", "p1": "A", "p2": "E", "eixo": "Ciências Sociais Aplicadas", "campi": "São Luís Monte Castelo", "atuacao": "Projeta soluções visuais, produtos e interfaces.", "mercado": "Agências de comunicação, indústrias e escritórios de design", "vert": "Especialização em arte, mídia e educação"},
+    {"nome": "Formação Pedagógica", "nivel": "Graduação", "p1": "S", "p2": "C", "eixo": "Ciências Humanas", "campi": "Caxias", "atuacao": "Capacita profissionais para a docência em áreas técnicas.", "mercado": "Instituições de ensino técnico e profissionalizante", "vert": "Especialização em docência para a educação profissional e tecnológica"},
+    {"nome": "Tecnologia em Processos Gerenciais", "nivel": "Graduação", "p1": "E", "p2": "C", "eixo": "Ciências Sociais Aplicadas", "campi": "São José de Ribamar", "atuacao": "Otimiza processos internos e gestão operacional de empresas.", "mercado": "Gestão de pequenos e médios negócios", "vert": "Especialização em gestão e desenvolvimento regional"},
+    {"nome": "Licenciatura em artes visuais", "nivel": "Graduação", "p1": "A", "p2": "S", "eixo": "Linguística, Letras e Artes", "campi": "São Luís Centro Histórico", "atuacao": "Ensino de artes e expressão visual.", "mercado": "Escolas, centros culturais e produção artística", "vert": "Especialização em arte, mídia e educação"},
+    {"nome": "Licenciatura em ciências biológicas", "nivel": "Graduação", "p1": "I", "p2": "S", "eixo": "Ciências Biológicas", "campi": "Buriticupu, Barreirinhas, Caxias, Codó, São Luís Monte Castelo, Timon", "atuacao": "Estuda os seres vivos e o meio ambiente para o ensino.", "mercado": "Instituições de ensino fundamental e médio", "vert": "Especialização em ensino de ciências e matemática"},
+    {"nome": "Licenciatura em ciências agrárias", "nivel": "Graduação", "p1": "S", "p2": "R", "eixo": "Ciências Agrárias", "campi": "Codó, São Luís Maracanã", "atuacao": "Ensino técnico voltado para o setor rural e agrícola.", "mercado": "Escolas técnicas rurais e educação do campo", "vert": "Especialização em agropecuária sustentável"},
+    {"nome": "Licenciatura em educação do campo", "nivel": "Graduação", "p1": "S", "p2": "R", "eixo": "Ciências Humanas", "campi": "São Luís Maracanã", "atuacao": "Atua na educação básica em comunidades rurais.", "mercado": "Escolas de assentamentos e áreas rurais", "vert": "Especialização em diversidade cultural na educação"},
+    {"nome": "Licenciatura em física", "nivel": "Graduação", "p1": "I", "p2": "S", "eixo": "Ciências Exatas e da Terra", "campi": "Imperatriz, Pedreiras, Santa Inês, São João dos Patos, São Luís Monte Castelo", "atuacao": "Ensino de física e pesquisa científica.", "mercado": "Instituições de ensino e laboratórios de pesquisa", "vert": "Especialização em ensino de ciências e matemática"},
+    {"nome": "Licenciatura em Matemática", "nivel": "Graduação", "p1": "I", "p2": "S", "eixo": "Ciências Exatas e da Terra", "campi": "Barra do Corda, Buriticupu, Caxias, Codó, São João dos Patos, São Luís Monte Castelo, Zé Doca, Açailândia", "atuacao": "Ensino de matemática para nível fundamental e médio.", "mercado": "Escolas e instituições educacionais", "vert": "Especialização no ensino da matemática"},
+    {"nome": "Licenciatura em química", "nivel": "Graduação", "p1": "I", "p2": "S", "eixo": "Ciências Exatas e da Terra", "campi": "Bacabal, Caxias, Codó, São Luís Monte Castelo, Zé Doca", "atuacao": "Ensino de química e pesquisa em educação científica.", "mercado": "Escolas e laboratórios educacionais", "vert": "Especialização em educação e ensino de ciências"},
+    {"nome": "Bacharelado em Medicina Veterinária", "nivel": "Graduação", "p1": "I", "p2": "S", "eixo": "Ciências Agrárias", "campi": "São Raimundo das Mangabeiras", "atuacao": "Cuida da saúde animal, clínica e controle sanitário.", "mercado": "Clínicas veterinárias, fazendas e vigilância sanitária", "vert": "Especialização em agropecuária sustentável"},
+    {"nome": "Licenciatura em Pedagogia", "nivel": "Graduação", "p1": "S", "p2": "C", "eixo": "Ciências Humanas", "campi": "Caxias", "atuacao": "Atua na gestão educacional e docência infantil.", "mercado": "Escolas e coordenação pedagógica", "vert": "Especialização em diversidade cultural na educação"},
+    {"nome": "Tecnologia em Alimentos", "nivel": "Graduação", "p1": "I", "p2": "R", "eixo": "Ciências Agrárias", "campi": "Codó, São Luís Maracanã, Zé Doca, Bacabal", "atuacao": "Gerencia o processamento industrial de alimentos.", "mercado": "Agroindústrias e controle de qualidade", "vert": "Especialização em controle de qualidade em alimentos"},
+    {"nome": "Tecnologia em construção de edifícios", "nivel": "Graduação", "p1": "R", "p2": "C", "eixo": "Engenharias", "campi": "Santa Inês", "atuacao": "Gerencia processos construtivos e canteiros de obras.", "mercado": "Construtoras, empresas de reformas e escritórios de projetos", "vert": "Especialização em educação ambiental e sustentabilidade"},
+    {"nome": "Tecnologia em Aquicultura", "nivel": "Graduação", "p1": "R", "p2": "I", "eixo": "Ciências Agrárias", "campi": "São Luís Maracanã", "atuacao": "Planeja e executa o cultivo de organismos aquáticos.", "mercado": "Pisciculturas e cooperativas de pesca", "vert": "Especialização em agropecuária sustentável"},
+    {"nome": "Tecnologia em análise e desenvolvimento de sistemas", "nivel": "Graduação", "p1": "I", "p2": "R", "eixo": "Ciências Exatas e da Terra", "campi": "Coelho Neto", "atuacao": "Analisa, projeta e desenvolve sistemas web e desktop.", "mercado": "Empresas de software e TI", "vert": "Especialização em informática na educação"},
+    {"nome": "Tecnologia em Gestão Ambiental", "nivel": "Graduação", "p1": "I", "p2": "R", "eixo": "Ciências Sociais Aplicadas", "campi": "Pinheiro", "atuacao": "Planeja projetos de preservação e sustentabilidade.", "mercado": "Órgãos públicos e consultorias ambientais", "vert": "Especialização em educação ambiental e sustentabilidade"},
+    {"nome": "Tecnologia em Gestão Comercial", "nivel": "Graduação", "p1": "E", "p2": "C", "eixo": "Ciências Sociais Aplicadas", "campi": "Timon", "atuacao": "Gerencia operações de vendas e relacionamento com cliente.", "mercado": "Comércio e varejo", "vert": "Especialização em gestão e desenvolvimento regional"},
+    {"nome": "Tecnologia em Gestão de Turismo", "nivel": "Graduação", "p1": "S", "p2": "E", "eixo": "Ciências Sociais Aplicadas", "campi": "Alcântara, Barreirinhas", "atuacao": "Gerencia empreendimentos e destinos turísticos.", "mercado": "Hotéis, agências e órgãos de turismo", "vert": "Especialização em diversidade cultural na educação"},
+    {"nome": "Tecnologia em Redes de Computadores", "nivel": "Graduação", "p1": "R", "p2": "I", "eixo": "Ciências Exatas e da Terra", "campi": "São João dos Patos", "atuacao": "Administra infraestrutura de redes e comunicação.", "mercado": "Empresas de TI e telecomunicações", "vert": "Especialização em informática na educação"},
+    {"nome": "Tecnologia em processos químicos", "nivel": "Graduação", "p1": "I", "p2": "R", "eixo": "Ciências Exatas e da Terra", "campi": "São Luís Monte Castelo", "atuacao": "Opera e controla processos químicos industriais e laboratoriais.", "mercado": "Indústrias químicas, petroquímicas e de tratamento de resíduos", "vert": "Especialização em ciências e meio ambiente"},
+    {"nome": "Tecnologia em Sistemas para Internet", "nivel": "Graduação", "p1": "I", "p2": "R", "eixo": "Ciências Exatas e da Terra", "campi": "Timon", "atuacao": "Desenvolve aplicações e interfaces web.", "mercado": "Desenvolvimento de sites e apps", "vert": "Especialização em informática na educação"},
+    {"nome": "Bacharelado em zootecnia", "nivel": "Graduação", "p1": "R", "p2": "I", "eixo": "Ciências Agrárias", "campi": "Caxias, São Luís Maracanã, São Raimundo das Mangabeiras", "atuacao": "Atua na produção animal e melhoramento genético.", "mercado": "Fazendas, agroindústrias e fábricas de ração", "vert": "Especialização em agropecuária sustentável"}
+];
+
+/* ================= CURSOS (planilha) ================= */
+let cursosIFMA = CURSOS_PADRAO.map((c, i) => normalizarCurso({ ...c, id: String(i + 1), ativo: true }));
+
+function normalizarCurso(c) {
+    const at = (c.atuacao || "").trim(), me = (c.mercado || "").trim();
+    let m = at;
+    if (me) m += (m && !/[.!?]$/.test(m) ? "." : "") + (m ? " " : "") + "Mercado: " + me + (/[.!?]$/.test(me) ? "" : ".");
+    return {
+        id: String(c.id || ""), n: (c.nome || "").trim(), l: (c.nivel || "").trim(),
+        p1: (c.p1 || "").trim().toUpperCase(), p2: (c.p2 || "").trim().toUpperCase(), eixo: (c.eixo || "").trim(),
+        c: c.campi || "", m: m, v: c.vert || "", atuacao: at, mercado: me,
+        modalidade: c.modalidade || "", turno: c.turno || "", duracao: c.duracao || "", link: c.link || "",
+        ativo: c.ativo !== false
+    };
+}
+
+async function carregarCursos() {
+    if (!API_URL) return;
+    try {
+        const r = await fetch(API_URL + "?acao=cursos&t=" + Date.now());
+        const d = await r.json();
+        if (d.ok && Array.isArray(d.cursos) && d.cursos.length) cursosIFMA = d.cursos.map(normalizarCurso);
+    } catch (e) { console.warn("Planilha indisponível. Usando cursos do código.", e); }
+}
+carregarCursos();
+
+/* ================= CARROSSEL ================= */
+let slideAtual = 0, carrosselTimer = null;
+function montarCarrossel() {
+    const box = document.getElementById("carrossel");
+    box.classList.add("ef-" + CARROSSEL.efeito);
+    box.style.setProperty("--kb-tempo", (CARROSSEL.intervalo + 1500) + "ms");
+    const dots = document.getElementById("carrossel-dots");
+    CARROSSEL.slides.forEach((s, i) => {
+        const el = document.createElement("div");
+        el.className = "slide" + (i === 0 ? " ativo" : "");
+        el.innerHTML = (s.img ? `<div class="slide-img" style="background-image:url('${s.img}')"></div>` : `<div class="slide-img"></div><span class="slide-vazio-aviso">imagem ${i + 1}</span>`) +
+            ((s.titulo || s.texto) ? `<div class="slide-legenda"><h3>${s.titulo || ""}</h3><p>${s.texto || ""}</p></div>` : "");
+        box.insertBefore(el, dots);
+        const b = document.createElement("button");
+        b.setAttribute("aria-label", "Imagem " + (i + 1));
+        if (i === 0) b.className = "ativo";
+        b.onclick = () => irParaSlide(i);
+        dots.appendChild(b);
+    });
+    if (CARROSSEL.slides.length < 2) box.querySelectorAll(".carrossel-seta, .carrossel-dots").forEach(e => e.style.display = "none");
+    // Gesto de arrastar no celular
+    let x0 = null;
+    box.addEventListener("touchstart", e => x0 = e.touches[0].clientX, { passive: true });
+    box.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) carrosselMover(dx < 0 ? 1 : -1); x0 = null; });
+    iniciarAutoplay();
+}
+function irParaSlide(i, direcao) {
+    const box = document.getElementById("carrossel");
+    const slides = box.querySelectorAll(".slide"), dots = box.querySelectorAll(".carrossel-dots button");
+    const n = slides.length; if (n < 2) return;
+    i = (i + n) % n; if (i === slideAtual) return;
+    if (direcao === undefined) direcao = i > slideAtual ? 1 : -1;
+    box.classList.toggle("voltando", direcao < 0);
+    // posiciona o próximo slide sem animação (efeito "slide")
+    slides[i].style.transition = "none"; slides[i].classList.remove("saindo"); void slides[i].offsetWidth; slides[i].style.transition = "";
+    slides.forEach(s => s.classList.remove("saindo"));
+    slides[slideAtual].classList.remove("ativo"); slides[slideAtual].classList.add("saindo");
+    slides[i].classList.add("ativo");
+    dots.forEach((d, k) => d.classList.toggle("ativo", k === i));
+    slideAtual = i;
+    iniciarAutoplay();
+}
+function carrosselMover(passo) { irParaSlide(slideAtual + passo, passo); }
+function iniciarAutoplay() { clearInterval(carrosselTimer); carrosselTimer = setInterval(() => carrosselMover(1), CARROSSEL.intervalo); }
+try { montarCarrossel(); } catch (e) { console.warn("Carrossel:", e); }
+
+/* ================= TESTE ================= */
+
+
+function mudarTela(s, e) {
+    document.querySelectorAll('.tela').forEach(t => t.classList.remove('ativa'));
+    document.getElementById(e).classList.add('ativa');
+    window.scrollTo(0,0);
+}
+
+function recomecar() {
+    blocoAtual = 0; respostas = {}; nivelSelecionado = ""; afinidadeSelecionada = ""; cursoTop = ""; perfilTopTxt = ""; 
+    document.querySelectorAll('.card-longo.selecionado').forEach(c => c.classList.remove('selecionado'));
+    mudarTela('', 'tela-inicio');
+}
+
+function iniciarTeste() { blocoAtual = 0; mudarTela('tela-inicio', 'tela-questoes'); renderizarBloco(); }
+
+function renderizarBloco() {
+    const dados = matrizRiasec[blocoAtual];
+    document.getElementById('progresso-txt').innerText = `PASSO ${blocoAtual + 1}/6: Perfil ${dados.perfil}`;
+    document.getElementById('barra-progresso').style.width = ((blocoAtual + 1) / 6 * 100) + "%";
+    let html = "";
+    dados.qs.slice(0, NQ).forEach((q, i) => {
+        const id = `q_${blocoAtual}_${i}`;
+        const valorSalvo = respostas[id] || 3;
+        html += `<div class="pergunta-card"><div class="texto-pergunta">${q}</div><div class="opcoes-row">
+        ${[1,2,3,4,5].map(v => `<label class="opcao-item"><input type="radio" name="${id}" value="${v}" ${v == valorSalvo ? 'checked' : ''} onchange="salvarResposta('${id}', ${v})">
+        ${v==1?'Não':v==5?'Sim':v}</label>`).join('')}
+        </div></div>`;
+    });
+    document.getElementById('lista-perguntas').innerHTML = html;
+}
+
+function salvarResposta(id, valor) { respostas[id] = valor; }
+
+function voltarBloco() {
+    if(blocoAtual > 0) { blocoAtual--; renderizarBloco(); }
+    else { mudarTela('tela-questoes', 'tela-inicio'); }
+}
+
+function proximoBloco() {
+    if(blocoAtual < 5) { blocoAtual++; renderizarBloco(); }
+    else { mudarTela('tela-questoes', 'tela-nivel'); }
+}
+
+function selecionarNivel(val, el) {
+    nivelSelecionado = val;
+    document.querySelectorAll('#tela-nivel .card-longo').forEach(c => c.classList.remove('selecionado'));
+    el.classList.add('selecionado');
+}
+
+function calcularScores() {
+    let scores = { R:0, I:0, A:0, S:0, E:0, C:0 };
+    matrizRiasec.forEach((perfil, idx) => {
+        for(let i=0; i<NQ; i++) scores[perfil.sigla] += parseInt(respostas[`q_${idx}_${i}`] || 3);
+    });
+    return scores;
+}
+
+function avancarParaAfinidade() {
+    if(!nivelSelecionado) return alert("Selecione um nível!");
+    const scores = calcularScores();
+    let maiorNota = Math.max(...Object.values(scores));
+    let perfisTop = Object.keys(scores).filter(sigla => scores[sigla] === maiorNota);
+
+    let nomesAreasFiltradas = new Set();
+    const mapaAlvo = (nivelSelecionado === "Técnico") ? mapaEixosTecnicos : mapaAreasGraduacao;
+    perfisTop.forEach(sigla => (mapaAlvo[sigla] || []).forEach(area => nomesAreasFiltradas.add(area)));
+
+    // Só mostra áreas que têm pelo menos um curso habilitado neste nível
+    const comCurso = new Set(cursosIFMA.filter(c => c.ativo && c.l === nivelSelecionado).map(c => c.eixo));
+
+    const grid = document.getElementById('grid-afinidade');
+    const listaFonte = (nivelSelecionado === "Técnico") ? eixosTecnicos : areasGraduacao;
+    document.getElementById('titulo-afinidade').innerText = "Escolha sua área de interesse:";
+    grid.innerHTML = "";
+    afinidadeSelecionada = "";
+
+    listaFonte.forEach(item => {
+        if(nomesAreasFiltradas.has(item.n) && comCurso.has(item.n)) {
+            grid.innerHTML += `<div class="card-longo" onclick="selecionarAfinidade('${item.n}', this)">
+                <img src="${imgLogo}" class="card-img-mini">
+                <div><h3 style="margin:0">${item.n}</h3><small>${item.d}</small></div>
+            </div>`;
+        }
+    });
+    if (!grid.innerHTML) grid.innerHTML = `<div class="aviso-vazio">Nenhuma área com cursos disponíveis para o seu perfil neste nível. Volte e escolha o outro nível.</div>`;
+    mudarTela('tela-nivel', 'tela-afinidade');
+}
+
+function selecionarAfinidade(val, el) {
+    afinidadeSelecionada = val;
+    document.querySelectorAll('#tela-afinidade .card-longo').forEach(c => c.classList.remove('selecionado'));
+    el.classList.add('selecionado');
+}
+
+function gerarResultado() {
+    if(!afinidadeSelecionada) return alert("Por favor, selecione uma área!");
+    const scores = calcularScores();
+
+    let maiorNota = Math.max(...Object.values(scores));
+    let vencedores = (maiorNota > 3 * NQ) ? Object.keys(scores).filter(sigla => scores[sigla] === maiorNota) : [];
+
+    const containerPerfis = document.getElementById('resultado-perfis');
+    containerPerfis.innerHTML = "";
+
+    if (vencedores.length > 0) {
+        vencedores.forEach(sigla => {
+            let nomePerfil = matrizRiasec.find(m => m.sigla === sigla).perfil;
+            containerPerfis.innerHTML += `
+                <div class="desc-perfil-box">
+                    <strong>🏆 Perfil: ${nomePerfil}</strong><br>
+                    ${descPerfis[sigla].replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}
+                </div>`;
+        });
+        perfilTopTxt = vencedores.map(sigla => matrizRiasec.find(m => m.sigla === sigla).perfil).join(' e ');
+    } else {
+        containerPerfis.innerHTML = "<div class='desc-perfil-box'>Perfil inconclusivo. Nenhuma área de forte interesse acima da média neutra.</div>";
+        perfilTopTxt = "Inconclusivo";
+    }
+
+    containerPerfis.insertAdjacentHTML("beforeend", `<div class="radar-box"><h4>Seu DNA Profissional em 6 dimensões</h4><canvas id="radar" width="900" height="720"></canvas></div>`);
+    desenharRadar(document.getElementById("radar"), scores, vencedores);
+
+    let ranking = cursosIFMA.filter(c => c.ativo && c.l === nivelSelecionado && c.eixo === afinidadeSelecionada)
+        .map(c => ({...c, score: ((scores[c.p1] || 0) * 2) + (scores[c.p2] || 0)}))
+        .sort((a,b) => b.score - a.score);
+
+    const resLista = document.getElementById('resultado-lista');
+    resLista.innerHTML = "";
+    cursoTop = "";
+    if (ranking.length > 0) {
+        ranking.slice(0, 3).forEach((c, i) => {
+            if(i === 0) cursoTop = c.n;
+            const chips = [c.modalidade && "📘 " + c.modalidade, c.turno && "🕒 " + c.turno, c.duracao && "⏳ " + c.duracao].filter(Boolean);
+            resLista.innerHTML += `
+                <div class="item-curso">
+                    <span style="color:var(--cor-destaque); font-weight:bold;">RECOMENDAÇÃO Nº ${i+1}</span>
+                    <h3>${c.n}</h3>
+                    ${c.c ? `<div>📍 <strong>Campi:</strong> ${c.c}</div>` : ""}
+                    ${c.atuacao ? `<div style="margin-top:8px;">💼 <strong>Atuação:</strong> ${c.atuacao}</div>` : ""}
+                    ${c.mercado ? `<div style="margin-top:6px;">📈 <strong>Mercado:</strong> ${c.mercado}</div>` : ""}
+                    ${chips.length ? `<div class="info-extra">${chips.map(t => `<span class="chip">${t}</span>`).join("")}</div>` : ""}
+                    ${c.v ? `<div class="verticalizacao-box">🚀 <strong>Trilha IFMA:</strong> Após este curso, você pode fazer <strong>${c.v}</strong>.</div>` : ""}
+                    ${c.link ? `<a class="link-curso" href="${c.link}" target="_blank">🔗 Ver página do curso</a>` : ""}
+                </div>`;
+        });
+    } else {
+        resLista.innerHTML = `<div class="aviso-vazio">Nenhum curso disponível nessa área no momento.</div>`;
+    }
+
+    document.getElementById('info-selecao-relatorio').innerHTML = `📌 Cursos de ${nivelSelecionado} em ${afinidadeSelecionada}`;
+    mudarTela('tela-afinidade', 'tela-resultado');
+}
+
+/* ===== GRÁFICO DE RADAR (sem biblioteca) ===== */
+function desenharRadar(cv, scores, destaques) {
+    const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const cx = W / 2, cy = H / 2 + 10, R = 220;
+    const ordem = ["R", "I", "A", "S", "E", "C"];
+    const nomes = { R: "Realista", I: "Investigativo", A: "Artístico", S: "Social", E: "Empreendedor", C: "Convencional" };
+    const ang = i => -Math.PI / 2 + i * Math.PI * 2 / 6;
+    const pt = (i, f) => [cx + Math.cos(ang(i)) * R * f, cy + Math.sin(ang(i)) * R * f];
+    const frac = s => Math.max(0, Math.min(1, (s - NQ) / (4 * NQ)));   // mínimo possível = 0, máximo = 1
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+    // grade
+    for (let n = 1; n <= 4; n++) {
+        ctx.beginPath();
+        ordem.forEach((_, i) => { const [x, y] = pt(i, n / 4); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+        ctx.closePath(); ctx.strokeStyle = "#dfe8dd"; ctx.lineWidth = 2; ctx.stroke();
+        if (n === 4) { ctx.fillStyle = "rgba(45,90,39,0.03)"; ctx.fill(); }
+    }
+    ordem.forEach((_, i) => { const [x, y] = pt(i, 1); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.strokeStyle = "#dfe8dd"; ctx.stroke(); });
+    // linha neutra (todas respostas = 3)
+    ctx.beginPath();
+    ordem.forEach((_, i) => { const [x, y] = pt(i, 0.5); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.closePath(); ctx.setLineDash([8, 8]); ctx.strokeStyle = "#f39c12"; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+    // área do aluno
+    ctx.beginPath();
+    ordem.forEach((k, i) => { const [x, y] = pt(i, frac(scores[k])); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.closePath(); ctx.fillStyle = "rgba(45,90,39,0.30)"; ctx.fill();
+    ctx.strokeStyle = "#2d5a27"; ctx.lineWidth = 4; ctx.stroke();
+    // pontos e rótulos
+    ordem.forEach((k, i) => {
+        const [x, y] = pt(i, frac(scores[k]));
+        ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fillStyle = destaques.includes(k) ? "#f39c12" : "#2d5a27"; ctx.fill();
+        const [lx, ly] = pt(i, 1.2);
+        const pct = Math.round(frac(scores[k]) * 100);
+        ctx.textAlign = Math.abs(lx - cx) < 5 ? "center" : (lx > cx ? "left" : "right");
+        ctx.textBaseline = "middle";
+        ctx.font = "bold 28px 'Segoe UI', Arial, sans-serif";
+        ctx.fillStyle = destaques.includes(k) ? "#d68100" : "#2d5a27";
+        ctx.fillText(nomes[k], lx, ly - 15);
+        ctx.font = "26px 'Segoe UI', Arial, sans-serif"; ctx.fillStyle = "#666";
+        ctx.fillText(pct + "%", lx, ly + 18);
+    });
+}
+
+function compartilharZap() {
+    let msgTexto = `*RESULTADO MEU DNA IFMA* 🎓\n\n` +
+                   `🧠 *Perfis:* ${perfilTopTxt}\n` +
+                   `🎯 *Sugestão:* ${cursoTop || "Ver no Portal"}\n` +
+                   `🏢 *Área:* ${afinidadeSelecionada}\n` +
+                   "🔗 *Portal:* " + LINK_PORTAL;
+    window.open("https:" + "/" + "/api.whatsapp.com/send?text=" + encodeURIComponent(msgTexto));
+}
+
+/* ================= PAINEL ADMINISTRATIVO ================= */
+let senhaAdmin = "", cursosAdmin = [];
+const NOMES_PERFIS = { R: "R — Realista", I: "I — Investigativo", A: "A — Artístico", S: "S — Social", E: "E — Empreendedor", C: "C — Convencional" };
+
+function toast(msg) {
+    const t = document.getElementById("toast"); t.innerText = msg; t.classList.add("mostrar");
+    clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("mostrar"), 2600);
+}
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
+
+async function api(acao, dados = {}) {
+    if (!API_URL) throw new Error("Configure a API_URL no código para usar o painel.");
+    // Sem cabeçalhos personalizados para evitar bloqueio de CORS no Apps Script
+    const r = await fetch(API_URL, { method: "POST", body: JSON.stringify({ acao, senha: senhaAdmin, ...dados }) });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.erro || "Erro no servidor");
+    return d;
+}
+
+function abrirLoginAdmin() {
+    if (senhaAdmin) return abrirListaAdmin();
+    document.getElementById("admin-senha").value = "";
+    mudarTela("", "tela-admin-login");
+    setTimeout(() => document.getElementById("admin-senha").focus(), 300);
+}
+
+async function entrarAdmin() {
+    const btn = document.getElementById("btn-entrar");
+    senhaAdmin = document.getElementById("admin-senha").value;
+    if (!senhaAdmin) return toast("Digite a senha");
+    btn.classList.add("carregando"); btn.innerText = "VERIFICANDO...";
+    try { await api("login"); await abrirListaAdmin(); }
+    catch (e) { senhaAdmin = ""; toast(e.message); }
+    finally { btn.classList.remove("carregando"); btn.innerText = "ENTRAR"; }
+}
+
+function sairAdmin() { senhaAdmin = ""; carregarCursos(); mudarTela("", "tela-inicio"); }
+
+async function abrirListaAdmin() {
+    mudarTela("", "tela-admin");
+    document.getElementById("admin-lista").innerHTML = "<p style='text-align:center;color:#888'>Carregando cursos...</p>";
+    try {
+        const d = await api("listar");
+        cursosAdmin = d.cursos;
+        renderAdminLista();
+    } catch (e) { document.getElementById("admin-lista").innerHTML = `<div class="aviso-vazio">${esc(e.message)}</div>`; }
+}
+
+function renderAdminLista() {
+    const busca = document.getElementById("f-busca").value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    const fn = document.getElementById("f-nivel").value, fs = document.getElementById("f-status").value;
+    const ativos = cursosAdmin.filter(c => c.ativo).length;
+    document.getElementById("admin-resumo").innerHTML =
+        `<span>Total: <b>${cursosAdmin.length}</b></span><span>✅ Habilitados: <b>${ativos}</b></span><span>⛔ Desabilitados: <b>${cursosAdmin.length - ativos}</b></span>`;
+    const lista = cursosAdmin.filter(c => {
+        const txt = (c.nome + " " + c.eixo + " " + c.campi).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+        return (!busca || txt.includes(busca)) && (!fn || c.nivel === fn) && (fs === "" || String(+c.ativo) === fs);
+    }).sort((a, b) => a.nivel.localeCompare(b.nivel) || a.nome.localeCompare(b.nome, "pt-BR"));
+    document.getElementById("admin-lista").innerHTML = lista.length ? lista.map(c => `
+        <div class="admin-item ${c.ativo ? "" : "inativo"}">
+            <div>
+                <div class="nome">${esc(c.nome)} <span class="badge niv">${esc(c.nivel)}</span> <span class="badge ${c.ativo ? "on" : "off"}">${c.ativo ? "Habilitado" : "Desabilitado"}</span></div>
+                <small>${esc(c.eixo)} · Perfis ${esc(c.p1)}/${esc(c.p2)}</small>
+            </div>
+            <div class="admin-acoes">
+                <button onclick="abrirFormCurso('${esc(c.id)}')">✏️ Editar</button>
+                <button onclick="alternarStatus('${esc(c.id)}')">${c.ativo ? "⛔ Desabilitar" : "✅ Habilitar"}</button>
+                <button class="b-excluir" onclick="excluirCursoAdmin('${esc(c.id)}')">🗑️</button>
+            </div>
+        </div>`).join("") : "<p style='text-align:center;color:#888'>Nenhum curso encontrado.</p>";
+}
+
+function preencherEixos(valor) {
+    const nivel = document.getElementById("c-nivel").value;
+    const sel = document.getElementById("c-eixo");
+    document.getElementById("lbl-eixo").innerText = nivel === "Graduação" ? "Área do conhecimento *" : "Eixo tecnológico *";
+    const lista = nivel === "Técnico" ? eixosTecnicos : nivel === "Graduação" ? areasGraduacao : [];
+    sel.innerHTML = `<option value="">${lista.length ? "Selecione" : "Escolha o nível primeiro"}</option>` + lista.map(e => `<option>${esc(e.n)}</option>`).join("");
+    if (valor) {
+        if (!lista.some(e => e.n === valor)) sel.innerHTML += `<option>${esc(valor)}</option>`;
+        sel.value = valor;
+    }
+}
+
+function abrirFormCurso(id) {
+    const c = id ? cursosAdmin.find(x => x.id === id) : { ativo: true };
+    document.getElementById("form-titulo").innerText = id ? "Editar curso" : "Novo curso";
+    const opcPerfis = `<option value="">Selecione</option>` + Object.entries(NOMES_PERFIS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+    document.getElementById("c-p1").innerHTML = opcPerfis;
+    document.getElementById("c-p2").innerHTML = opcPerfis;
+    document.getElementById("c-id").value = c.id || "";
+    ["nome", "nivel", "p1", "p2", "campi", "atuacao", "mercado", "vert", "modalidade", "turno", "duracao", "link"]
+        .forEach(k => document.getElementById("c-" + k).value = c[k] || "");
+    preencherEixos(c.eixo || "");
+    document.getElementById("c-ativo").checked = c.ativo !== false;
+    mudarTela("", "tela-admin-form");
+}
+
+async function salvarCursoForm() {
+    const curso = { id: document.getElementById("c-id").value, ativo: document.getElementById("c-ativo").checked };
+    ["nome", "nivel", "p1", "p2", "eixo", "campi", "atuacao", "mercado", "vert", "modalidade", "turno", "duracao", "link"]
+        .forEach(k => curso[k] = document.getElementById("c-" + k).value.trim());
+    const falta = [["nome", "Nome"], ["nivel", "Nível"], ["eixo", "Eixo/Área"], ["p1", "Perfil principal"], ["p2", "Perfil secundário"]].filter(([k]) => !curso[k]);
+    if (falta.length) return toast("Preencha: " + falta.map(f => f[1]).join(", "));
+    if (curso.p1 === curso.p2) return toast("Perfis principal e secundário devem ser diferentes");
+    const btn = document.getElementById("btn-salvar");
+    btn.classList.add("carregando"); btn.innerText = "SALVANDO...";
+    try {
+        await api("salvar", { curso });
+        toast("Curso salvo ✔");
+        await abrirListaAdmin();
+        carregarCursos();
+    } catch (e) { toast(e.message); }
+    finally { btn.classList.remove("carregando"); btn.innerText = "💾 SALVAR CURSO"; }
+}
+
+async function alternarStatus(id) {
+    const c = cursosAdmin.find(x => x.id === id); if (!c) return;
+    try {
+        await api("status", { id, ativo: !c.ativo });
+        c.ativo = !c.ativo; renderAdminLista(); carregarCursos();
+        toast(c.ativo ? "Curso habilitado" : "Curso desabilitado");
+    } catch (e) { toast(e.message); }
+}
+
+async function excluirCursoAdmin(id) {
+    const c = cursosAdmin.find(x => x.id === id); if (!c) return;
+    if (!confirm(`Excluir definitivamente "${c.nome}"?\n\nDica: se for algo temporário, prefira DESABILITAR.`)) return;
+    try {
+        await api("excluir", { id });
+        cursosAdmin = cursosAdmin.filter(x => x.id !== id); renderAdminLista(); carregarCursos();
+        toast("Curso excluído");
+    } catch (e) { toast(e.message); }
+}
+
+// Atalho: abrir o painel direto pelo endereço (ex.: index.html#admin)
+if (location.hash === "#admin") abrirLoginAdmin();
+
+/* ================= PDF (original) ================= */
+async function gerarPDF() { const { jsPDF } = window.jspdf; const pdf = new jsPDF();
+const verdeIfma = "#2d5a27";
+const vermelhoIfma = "#e31f26";
+const cinzaClaro = "#666666";
+
+// --- LOGO IFMA (VETORIAL - 4 LINHAS) ---
+const tamanhoElemento = 5; 
+const espaco = 1;        
+const xInicial = 105 - ((tamanhoElemento * 3 + espaco * 2) / 2); 
+let y = 15;                
+
+// Linha 1
+pdf.setFillColor(vermelhoIfma);
+pdf.circle(xInicial + (tamanhoElemento/2), y + (tamanhoElemento/2), tamanhoElemento/2, 'F');
+pdf.setFillColor(verdeIfma);
+pdf.rect(xInicial + (tamanhoElemento + espaco), y, tamanhoElemento, tamanhoElemento, 'F');
+pdf.rect(xInicial + 2 * (tamanhoElemento + espaco), y, tamanhoElemento, tamanhoElemento, 'F');
+y += (tamanhoElemento + espaco);
+// Linha 2
+pdf.rect(xInicial, y, tamanhoElemento, tamanhoElemento, 'F');
+pdf.rect(xInicial + (tamanhoElemento + espaco), y, tamanhoElemento, tamanhoElemento, 'F');
+y += (tamanhoElemento + espaco);
+// Linha 3
+pdf.rect(xInicial, y, tamanhoElemento, tamanhoElemento, 'F');
+pdf.rect(xInicial + (tamanhoElemento + espaco), y, tamanhoElemento, tamanhoElemento, 'F');
+pdf.rect(xInicial + 2 * (tamanhoElemento + espaco), y, tamanhoElemento, tamanhoElemento, 'F');
+y += (tamanhoElemento + espaco);
+// Linha 4
+pdf.rect(xInicial, y, tamanhoElemento, tamanhoElemento, 'F');
+pdf.rect(xInicial + (tamanhoElemento + espaco), y, tamanhoElemento, tamanhoElemento, 'F');
+
+y += tamanhoElemento + 8;
+pdf.setFont("helvetica", "bold");
+pdf.setFontSize(14);
+pdf.setTextColor(verdeIfma);
+pdf.text("RELATÓRIO MEU DNA IFMA", 105, y, { align: "center" });
+
+y += 12;
+
+const limparTexto = (t) => t ? t.replace(/[\u{1F300}-\u{1F9FF}]/gu, '').replace(/[\u{2600}-\u{26FF}]/gu, '').trim() : "";
+
+// 1. Perfis
+const perfis = document.querySelectorAll('.desc-perfil-box');
+perfis.forEach(p => {
+    if (y > 260) { pdf.addPage(); y = 20; }
+    pdf.setFillColor("#f4f4f4");
+    pdf.rect(15, y, 180, 15, 'F');
+    pdf.setFontSize(10);
+    pdf.setTextColor(verdeIfma);
+    let textoPerfil = limparTexto(p.innerText || p.textContent);
+    let linhasP = pdf.splitTextToSize(textoPerfil, 170);
+    pdf.text(linhasP, 20, y + 8);
+    y += (linhasP.length * 6) + 12;
+});
+
+// 1b. Gráfico de radar
+const cvRadar = document.getElementById('radar');
+if (cvRadar) {
+    if (y > 190) { pdf.addPage(); y = 20; }
+    const larg = 95, alt = larg * cvRadar.height / cvRadar.width;
+    pdf.addImage(cvRadar.toDataURL('image/png'), 'PNG', 105 - larg / 2, y, larg, alt);
+    y += alt + 8;
+}
+
+// 2. Cursos
+const cardsCursos = document.querySelectorAll('.item-curso');
+if (cardsCursos.length > 0) {
+    pdf.setFontSize(12);
+    pdf.setTextColor("#000000");
+    pdf.text("CURSOS SUGERIDOS NO IFMA:", 20, y);
+    y += 10;
+
+    cardsCursos.forEach((card, i) => {
+        if (y > 240) { pdf.addPage(); y = 20; }
+        const largTxt = 165;
+        
+        let titulo = limparTexto(card.querySelector('h3') ? card.querySelector('h3').innerText : "Opção de Curso");
+        pdf.setFontSize(11);
+        pdf.setTextColor(verdeIfma);
+        pdf.text(pdf.splitTextToSize(`${i+1}. ${titulo}`, largTxt + 5), 20, y);
+        if (pdf.splitTextToSize(`${i+1}. ${titulo}`, largTxt + 5).length > 1) y += 5;
+        y += 8;
+
+        const detalhes = card.querySelectorAll('div, p');
+        detalhes.forEach(d => {
+            let txt = limparTexto(d.innerText);
+            
+            // --- LÓGICA DA QUEBRA DE LINHA PARA "MERCADO" ---
+            // Se a palavra "Mercado" existir no texto, dividimos para forçar a quebra
+            if (txt.includes("Mercado:")) {
+                let partes = txt.split("Mercado:");
+                
+                // Parte antes de Mercado (Atuação)
+                if(partes[0].trim()){
+                    let linhasAntes = pdf.splitTextToSize(partes[0].trim(), largTxt);
+                    pdf.setFontSize(9);
+                    pdf.setTextColor("#333333");
+                    pdf.text(linhasAntes, 25, y);
+                    y += (linhasAntes.length * 5) + 2; 
+                }
+                
+                // Parte do Mercado propriamente dita (na linha de baixo)
+                let textoMercado = "Mercado: " + partes[1].trim();
+                let linhasMercado = pdf.splitTextToSize(textoMercado, largTxt);
+                if (y > 275) { pdf.addPage(); y = 20; }
+                pdf.text(linhasMercado, 25, y);
+                y += (linhasMercado.length * 5) + 4;
+
+            } else if (txt.length > 3) {
+                let linhasCorpo = pdf.splitTextToSize(txt, largTxt);
+                if (y > 275) { pdf.addPage(); y = 20; }
+                pdf.setFontSize(9);
+                pdf.setTextColor("#333333");
+                pdf.text(linhasCorpo, 25, y);
+                y += (linhasCorpo.length * 5) + 2;
+            }
+        });
+        y += 6;
+    });
+}
+
+// --- RODAPÉ ---
+const totalPaginas = pdf.internal.getNumberOfPages();
+for(let i = 1; i <= totalPaginas; i++) {
+    pdf.setPage(i);
+    pdf.setFontSize(8);
+    pdf.setTextColor(cinzaClaro);
+    pdf.text("Instituto Federal do Maranhão. Desenvolvido por Leonardus Amorim Borges, ASCOM 2026", 105, 290, { align: "center" });
+    pdf.text(`Página ${i}/${totalPaginas}`, 190, 290, { align: "right" });
+}
+
+pdf.save('Meu_DNA_IFMA.pdf');
+}
+
+</script> </body> </html>
